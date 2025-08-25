@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>현금/카드 퍼센트 계산기</title>
+  <style>
+    body{margin:0;background:#0f172a;color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Malgun Gothic,"Noto Sans KR",sans-serif;}
+    .wrap{max-width:720px;margin:0 auto;padding:20px}
+    .card{background:#111827;border:1px solid #374151;border-radius:18px;padding:20px}
+    h1{margin:0 0 6px;font-size:22px}
+    .desc{margin:0 0 16px;color:#9ca3af;font-size:14px}
+    .field{margin:8px 0}
+    .money,.percent{display:flex;align-items:center;gap:8px;background:#0b1020;border:1px solid #374151;border-radius:14px;padding:10px 12px}
+    .money span,.percent span{color:#a7f3d0;font-weight:700}
+    input{flex:1;background:transparent;border:0;outline:none;color:#e5e7eb;font-size:18px}
+    .hint{color:#9ca3af;font-size:13px;margin:6px 2px 12px}
+    .results{display:grid;gap:10px;margin-top:8px}
+    .row{display:flex;justify-content:space-between;align-items:center;background:#0c1427;border:1px solid #374151;border-radius:12px;padding:10px 14px}
+    .label{color:#d1fae5;font-weight:800}
+    .value{font-variant-numeric:tabular-nums;font-weight:800}
+    .total{margin-top:8px;color:#9ca3af;font-size:13px;text-align:right}
+    .footer{margin-top:18px;font-size:12px;color:#9ca3af;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>현금/카드 퍼센트 계산기</h1>
+      <p class="desc">숫자를 입력하면 해당 금액의 퍼센트를 계산해요. 반올림은 <b>원 단위</b>입니다.</p>
+
+      <!-- 기준 금액 -->
+      <div class="field">
+        <div class="money">
+          <span>₩</span>
+          <input id="amount" type="text" inputmode="numeric" placeholder="기준 금액 (예: 150000)" />
+        </div>
+      </div>
+      <div id="entered" class="hint">입력 금액: ₩0 (0원)</div>
+
+      <!-- 사용자 정의 퍼센트 -->
+      <div class="field">
+        <div class="percent">
+          <span>%</span>
+          <input id="customPercent" type="number" step="0.1" placeholder="사용자 퍼센트 (예: 7.5)" />
+        </div>
+      </div>
+
+      <!-- 결과 -->
+      <div class="results">
+        <div class="row"><div class="label">현금 (3.2%) :</div><div id="cashVal" class="value">₩0</div></div>
+        <div class="row"><div class="label">카드 (1%) :</div><div id="cardVal" class="value">₩0</div></div>
+        <div class="row"><div class="label" id="customLabel">사용자 (-%) :</div><div id="customVal" class="value">₩0</div></div>
+      </div>
+      <div class="total" id="note"></div>
+
+      <div class="footer">팁: 숫자만 입력해도 돼요. 쉼표(,)는 자동으로 정리됩니다.</div>
+    </div>
+  </div>
+
+<script>
+  const CASH_RATE = 3.2;
+  const CARD_RATE = 1.0; // 1%
+
+  const amountInput = document.getElementById("amount");
+  const customInput = document.getElementById("customPercent");
+  const entered = document.getElementById("entered");
+  const cashVal = document.getElementById("cashVal");
+  const cardVal = document.getElementById("cardVal");
+  const customVal = document.getElementById("customVal");
+  const customLabel = document.getElementById("customLabel");
+  const note = document.getElementById("note");
+
+  const krw = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW", maximumFractionDigits: 0 });
+
+  function parseNumberLikeKRW(str){
+    const cleaned = String(str||"").replace(/[^\d.]/g,"").replace(/(\..*)\./g,"$1");
+    const n = parseFloat(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function numberToKoreanGrouped(num){
+    num = Math.floor(num);
+    if(num<=0) return "0원";
+    const units=["","만","억","조","경"];
+    const parts=[];
+    let i=0;
+    while(num>0 && i<units.length){
+      const chunk=num%10000;
+      if(chunk>0) parts.unshift(String(chunk)+units[i]);
+      num=Math.floor(num/10000); i++;
+    }
+    return parts.join("")+"원";
+  }
+
+  function calc(){
+    const base=parseNumberLikeKRW(amountInput.value);
+    const customRate=parseFloat(customInput.value)||0;
+    const roundedBase=Math.round(base);
+
+    entered.textContent=`입력 금액: ${krw.format(roundedBase)} (${numberToKoreanGrouped(roundedBase)})`;
+
+    const cash=Math.round(base*(CASH_RATE/100));
+    const card=Math.round(base*(CARD_RATE/100));
+    const custom=Math.round(base*(customRate/100));
+
+    cashVal.textContent=krw.format(cash);
+    cardVal.textContent=krw.format(card);
+    customVal.textContent=krw.format(custom);
+    customLabel.textContent=`사용자 (${customRate.toFixed(1)}%) :`;
+
+    note.textContent=base>0?`계산 기준: ${krw.format(roundedBase)}`:"";
+  }
+
+  amountInput.addEventListener("input",calc);
+  customInput.addEventListener("input",calc);
+  window.addEventListener("DOMContentLoaded",()=>{
+    calc();
+    try { amountInput.focus({ preventScroll: true }); } catch (e) {}
+    if("serviceWorker" in navigator){
+      window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "krw-percent-calculator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "현금/카드 퍼센트 계산기 (static PWA)",
+  "scripts": {
+    "start": "npx http-server -c-1 -p 5173",
+    "serve": "npx http-server -c-1 -p 5173"
+  },
+  "license": "MIT"
+}
